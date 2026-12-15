@@ -140,3 +140,4 @@ button:focus-visible, input:focus-visible, .meta:focus-visible, .shortcuts summa
 /* Préférence « Réduire les animations » de l'application (classe sur <html>). */
 :host-context(html.reduce-motion) .icon-btn.play.pulsing::after { opacity: 0.6; }
 .bpm-badge { align-self: flex-start; color: var(--color-text-muted); font-size: 0.85rem; }
+.artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--color-text-muted, inherit); }

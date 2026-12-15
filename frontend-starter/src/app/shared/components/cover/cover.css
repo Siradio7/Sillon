@@ -7,3 +7,4 @@
 :host(.playing) { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), var(--glow-accent); }
 .overlay { color: rgba(255, 255, 255, 0.55); mix-blend-mode: overlay; }
 :host(.large) { border-radius: var(--radius-xl); }
+.art { width: 100%; height: 100%; object-fit: cover; display: block; grid-area: 1 / 1; }

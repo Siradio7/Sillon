@@ -82,3 +82,4 @@ button:focus-visible, a:focus-visible { outline: var(--focus-ring); outline-offs
 .np-volume { display: flex; align-items: center; gap: var(--space-3); color: var(--color-text-muted); }
 .np-volume input { flex: 1; min-height: 44px; }
 input:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.artist { color: var(--color-text-muted, inherit); font-size: 1rem; margin: 0.25rem 0; }

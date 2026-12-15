@@ -1,4 +1,5 @@
 /// <reference types="node" />
+import { IMPORT_TAG_READER } from '../../shared/library/import-queue.service';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { signal } from '@angular/core';
@@ -104,6 +105,7 @@ describe('TracksPageComponent (UX3 bureau v2, adverse)', () => {
     TestBed.configureTestingModule({
       imports: [TracksPageComponent],
       providers: [
+        { provide: IMPORT_TAG_READER, useValue: () => null },
         { provide: TrackService, useValue: trackService },
         { provide: PlayerService, useValue: player },
         { provide: NotificationService, useValue: notifier },

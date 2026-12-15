@@ -23,6 +23,7 @@ import { UserPresetService } from '../../shared/audio/user-presets/user-preset.s
 import { PlayHistoryService } from '../../shared/library/play-history.service';
 import { TrackDurationService } from '../../shared/library/track-duration.service';
 import { BpmService } from '../../shared/audio/bpm/bpm.service';
+import { TrackTagsService } from '../../shared/library/id3/track-tags.service';
 import { HistoryTrack } from '../../shared/library/play-history';
 import { ActiveEffectsService } from '../../shared/audio/active-effects.service';
 import { EqualizerService } from '../../shared/audio/equalizer.service';
@@ -77,6 +78,7 @@ export class ProfilePageComponent {
   readonly history = inject(PlayHistoryService);
   private readonly durations = inject(TrackDurationService);
   private readonly bpm = inject(BpmService);
+  private readonly trackTags = inject(TrackTagsService);
   readonly effects = inject(ActiveEffectsService);
   private readonly equalizer = inject(EqualizerService);
   readonly prefs = inject(ProfilePreferencesService);
@@ -337,6 +339,7 @@ export class ProfilePageComponent {
     this.closeClearDialog();
     this.durations.clear();
     this.bpm.clear();
+    void this.trackTags.clear();
     this.prefs.setReduceMotion(false);
     this.player.setCrossfade(0);
     try {

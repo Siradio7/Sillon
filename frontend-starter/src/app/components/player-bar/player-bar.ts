@@ -1,3 +1,4 @@
+import { TrackTagsService } from '../../shared/library/id3/track-tags.service';
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BpmBadgeComponent } from '../../shared/components/bpm-badge/bpm-badge';
@@ -25,6 +26,7 @@ const WAVE_BARS = 120;
 })
 export class PlayerBarComponent {
   readonly player = inject(PlayerService);
+  readonly tags = inject(TrackTagsService);
   readonly engine = inject(AudioEngineService);
   readonly fxPanel = inject(FxPanelService);
   private readonly activeEffects = inject(ActiveEffectsService);

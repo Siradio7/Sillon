@@ -1,5 +1,6 @@
-import { EffectRef, Injectable, Injector, OnDestroy, effect, inject } from '@angular/core';
+import { EffectRef, Injectable, Injector, OnDestroy, effect, inject, untracked } from '@angular/core';
 import { PlayerService } from './player.service';
+import { TrackTagsService } from '../library/id3/track-tags.service';
 
 /** Décalage par défaut (secondes) pour l'avance/le recul rapide. */
 const DEFAULT_SEEK_OFFSET = 10;
@@ -22,11 +23,25 @@ const ACTIONS: readonly MediaSessionAction[] = [
 export class MediaSessionService implements OnDestroy {
   private readonly player = inject(PlayerService);
   private readonly injector = inject(Injector);
+  private readonly tags = inject(TrackTagsService);
   private readonly session: MediaSession | null =
     typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null;
   private readonly effects: EffectRef[] = [];
 
   constructor() {
+    // Lecture paresseuse des tags ID3 des pistes déjà importées, dès que le lecteur a chargé le fichier.
+    this.effects.push(
+      effect(
+        () => {
+          const track = this.player.currentTrack();
+          const blob = this.player.currentBlob?.() ?? null;
+          if (track && blob && untracked(() => this.tags.tags(track.id)) === undefined) {
+            void this.tags.ensure(track.id, blob);
+          }
+        },
+        { injector: this.injector },
+      ),
+    );
     const session = this.session;
     if (!session) return;
     this.registerHandlers(session);
@@ -36,10 +51,14 @@ export class MediaSessionService implements OnDestroy {
         () => {
           const track = this.player.currentTrack();
           if (track && typeof MediaMetadata !== 'undefined') {
+            const tags = this.tags.tags(track.id);
+            const art = this.tags.coverUrl(track.id);
+            const picture = tags?.picture;
             session.metadata = new MediaMetadata({
               title: track.title,
-              artist: 'Guitar Practice Cloud',
-              album: 'Bibliothèque',
+              artist: tags?.artist ?? 'Guitar Practice Cloud',
+              album: tags?.album ?? 'Bibliothèque',
+              ...(art ? { artwork: [{ src: art, ...(picture?.type ? { type: picture.type } : {}) }] } : {}),
             });
           } else if (!track) {
             session.metadata = null;

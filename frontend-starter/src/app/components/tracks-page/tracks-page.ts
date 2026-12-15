@@ -12,6 +12,8 @@ import { BreakpointService } from '../../shared/services/breakpoint.service';
 import { PlaylistService } from '../../shared/playlists/playlist.service';
 import { PLAYLIST_NAME_MAX, Playlist } from '../../shared/playlists/playlist';
 import { validateAudioFile } from '../../shared/library/audio-file';
+import { Id3Tags, readId3, suggestedTitle } from '../../shared/library/id3/id3';
+import { TrackTagsService } from '../../shared/library/id3/track-tags.service';
 import { PlayHistoryService } from '../../shared/library/play-history.service';
 import { HistoryTrack } from '../../shared/library/play-history';
 import { TrackDurationService } from '../../shared/library/track-duration.service';
@@ -113,6 +115,11 @@ export class TracksPageComponent {
   // État du formulaire d'upload et progression
   readonly title = new FormControl('', { nonNullable: true });
   file?: File;
+  /** Tags ID3 du fichier sélectionné (associés à la piste après l'envoi). */
+  private fileTags: Id3Tags | null = null;
+  /** Dernier titre proposé depuis les tags (distingue une proposition d'une saisie de l'utilisateur). */
+  private proposedTitle: string | null = null;
+  private readonly trackTags = inject(TrackTagsService);
   readonly uploading = signal(false);
   readonly uploadProgress = signal<number | null>(null);
   readonly uploadError = signal('');
@@ -173,7 +180,21 @@ export class TracksPageComponent {
     }
 
     this.file = selected;
+    this.fileTags = null;
+    // Le titre proposé pour le fichier précédent n'est pas une saisie : il ne doit pas suivre le nouveau fichier.
+    if (this.proposedTitle !== null && this.title.value === this.proposedTitle) this.title.setValue('');
+    this.proposedTitle = null;
     console.debug('[TracksPage] Fichier valide sélectionné', this.file.name);
+    // Titre proposé depuis les tags ID3, sans écraser un titre déjà saisi.
+    void readId3(selected).then((tags) => {
+      if (this.file !== selected) return;
+      this.fileTags = tags;
+      const proposed = suggestedTitle(tags);
+      if (proposed && !this.title.value.trim()) {
+        this.title.setValue(proposed);
+        this.proposedTitle = proposed;
+      }
+    });
   }
 
   /** Charge la liste des pistes auprès du backend pour la page courante. */
@@ -230,6 +251,8 @@ export class TracksPageComponent {
         } else if (event.type === HttpEventType.Response) {
           const track = event.body!;
           console.debug('[TracksPage] Piste téléversée avec succès', track.id);
+          if (this.fileTags) void this.trackTags.set(track.id, this.fileTags);
+          this.fileTags = null;
           this.uploadSuccess.set(`Piste "${track.title}" importée avec succès !`);
           this.notifications.show({
             message: `Piste "${track.title}" ajoutée avec succès`,
@@ -283,6 +306,7 @@ export class TracksPageComponent {
         this.player.removeFromQueue(track.id);
         this.removeFromPlaylists(track.id);
         void this.history.remove(track.id);
+        void this.trackTags.forget(track.id);
 
         // Notification de succès
         this.notifications.show({ message: `Piste "${track.title}" supprimée avec succès`, kind: 'success' });
@@ -302,6 +326,7 @@ export class TracksPageComponent {
           this.player.removeFromQueue(track.id);
           this.removeFromPlaylists(track.id);
           void this.history.remove(track.id);
+          void this.trackTags.forget(track.id);
           // Actualise la liste pour retirer la piste orpheline de l'affichage
           this.load();
         } else {

@@ -1,3 +1,4 @@
+import { TrackTagsService } from '../../shared/library/id3/track-tags.service';
 import { ExportButtonComponent } from '../export-button/export-button';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
@@ -41,6 +42,7 @@ const MOBILE_TABS: readonly MobileTab[] = ['cover', 'visuals', 'queue'];
 })
 export class NowPlayingPageComponent {
   readonly player = inject(PlayerService);
+  readonly tags = inject(TrackTagsService);
   private readonly activeEffects = inject(ActiveEffectsService);
   readonly engine = inject(AudioEngineService);
   readonly fxPanel = inject(FxPanelService);

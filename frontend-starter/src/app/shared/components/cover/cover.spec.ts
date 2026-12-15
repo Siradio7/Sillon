@@ -1,8 +1,10 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { CoverComponent } from './cover';
 import { coverStyle } from './cover-style';
+import { TrackTagsService } from '../../library/id3/track-tags.service';
+import { MemoryTagStore, TAG_STORE } from '../../library/id3/tag-store';
 
 @Component({
   imports: [CoverComponent],
@@ -87,5 +89,35 @@ describe('CoverComponent', () => {
     expect(cover().classList.contains('large')).toBe(true);
     const svg = cover().querySelector('svg');
     if (svg) expect(svg.getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('CoverComponent — pochette ID3 (F19)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('affiche la pochette réelle avec un texte alternatif, sinon le dégradé décoratif', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:pochette');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    TestBed.configureTestingModule({ providers: [{ provide: TAG_STORE, useValue: new MemoryTagStore() }] });
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    const cover = () => fixture.nativeElement.querySelector('app-cover') as HTMLElement;
+    expect(cover().querySelector('img')).toBeNull();
+    expect(cover().getAttribute('aria-hidden')).toBe('true');
+    await TestBed.inject(TrackTagsService).set('abc', {
+      artist: 'Band',
+      album: 'LP',
+      picture: { mime: 'image/png', data: Uint8Array.from([1]), type: 3 },
+    });
+    fixture.detectChanges();
+    const img = cover().querySelector('img')!;
+    expect(img.getAttribute('src')).toBe('blob:pochette');
+    expect(cover().getAttribute('role')).toBe('img');
+    expect(cover().getAttribute('aria-hidden')).toBeNull();
+    expect(cover().getAttribute('aria-label')).toBe('Pochette : Band – LP');
+    expect(cover().classList.contains('has-art')).toBe(true);
   });
 });

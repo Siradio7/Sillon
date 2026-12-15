@@ -1,3 +1,4 @@
+import { TrackTagsService } from '../../shared/library/id3/track-tags.service';
 import { Component, computed, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -16,6 +17,7 @@ import { CoverComponent } from '../../shared/components/cover/cover';
 })
 export class MiniPlayerComponent {
   readonly player = inject(PlayerService);
+  readonly tags = inject(TrackTagsService);
   private readonly activeEffects = inject(ActiveEffectsService);
   private readonly router = inject(Router);
 

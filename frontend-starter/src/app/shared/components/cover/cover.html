@@ -1,3 +1,5 @@
-@if (size() >= 96) {
+@if (imageUrl(); as url) {
+  <img class="art" [src]="url" alt="" draggable="false" (error)="onImageError(url)" />
+} @else if (size() >= 96) {
   <app-icon class="overlay" name="wave" [size]="iconSize()" />
 }

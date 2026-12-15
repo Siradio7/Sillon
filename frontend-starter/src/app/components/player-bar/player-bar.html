@@ -1,9 +1,12 @@
 @if (player.currentTrack(); as track) {
   <section class="player-bar" aria-label="Lecteur audio">
     <div class="info">
-      <app-cover class="thumb" [seed]="track.id" [size]="52" [glow]="player.isPlaying()" />
+      <app-cover class="thumb" [seed]="track.id" [label]="track.title" [size]="52" [glow]="player.isPlaying()" />
       <a class="meta" routerLink="/now-playing" [attr.aria-label]="'Afficher la lecture en cours : ' + track.title">
         <b class="title">{{ track.title }}</b>
+        @if (tags.tags(track.id)?.artist; as artist) {
+          <span class="artist">{{ artist }}</span>
+        }
         <app-bpm-badge class="bpm-badge" />
         <span class="file">{{ track.originalName }}</span>
       </a>

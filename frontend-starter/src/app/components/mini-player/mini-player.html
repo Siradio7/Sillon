@@ -1,9 +1,12 @@
 @if (!onNowPlaying() && player.currentTrack(); as track) {
   <section class="mini-player" aria-label="Lecteur audio">
     <a class="main" routerLink="/now-playing" [attr.aria-label]="'Afficher la lecture en cours : ' + track.title">
-      <app-cover [seed]="track.id" [size]="44" [glow]="player.isPlaying()" />
+      <app-cover [seed]="track.id" [label]="track.title" [size]="44" [glow]="player.isPlaying()" />
       <span class="text">
         <b class="title">{{ track.title }}</b>
+        @if (tags.tags(track.id)?.artist; as artist) {
+          <span class="sub artist">{{ artist }}</span>
+        }
         <span class="sub">{{ subtitle() }}</span>
       </span>
     </a>

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { EMPTY, Subject, config as rxConfig } from 'rxjs';
 import { HttpEvent, HttpEventType, HttpResponse } from '@angular/common/http';
-import { ImportQueueService } from './import-queue.service';
+import { IMPORT_TAG_READER, ImportQueueService } from './import-queue.service';
 import { MAX_FILE_SIZE, validateAudioFile } from './audio-file';
 import { TrackService } from '../services/track.service';
 import { AuthService } from '../services/auth.service';
@@ -56,6 +56,7 @@ describe('ImportQueueService (UX3, adverse)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     TestBed.configureTestingModule({
       providers: [
+        { provide: IMPORT_TAG_READER, useValue: () => null },
         { provide: TrackService, useValue: { upload } },
         { provide: AuthService, useValue: { currentUser } },
       ],

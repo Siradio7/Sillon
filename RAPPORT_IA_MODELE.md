@@ -918,3 +918,33 @@ Le plan complet du projet se trouve dans `PLAN_PROJET_LECTEUR.md`. Chaque foncti
 * **Vérifications :** 84 tests ajoutés par le sous-agent de test et 1 test pour l'effacement, plus ceux de l'implémentation. Frontend : 2542 tests sur 2542 réussis, et `ng build` réussit.
   - Précision vérifiée de 60 à 180 BPM, de 22,05 à 48 kHz, avec bruit, swing, temps manquants et décalage de phase.
   - Vérifié dans le navigateur sur 6 vrais morceaux : 120, 90, 127, 127, 88 et 81 BPM, avec des confiances de 0,36 à 0,98. Avant la correction, deux morceaux de trap ressortaient au double (172 et 179).
+
+## F19 — Tags ID3 (titre, artiste, album, pochette)
+
+* **Modifications apportées :**
+  - `shared/library/id3/id3.ts` : lecture des tags ID3 en JS pur avec `DataView`, sans bibliothèque.
+    - Versions ID3v2.2, 2.3 et 2.4, avec repli sur ID3v1.
+    - Tailles syncsafe, désynchronisation, en-tête étendu, 4 encodages de texte et pochette APIC/PIC (la couverture avant est préférée).
+    - Seuls l'en-tête ID3 et les 128 derniers octets du fichier sont lus.
+  - `shared/library/id3/track-tags.service.ts` et `tag-store.ts` : les tags de chaque piste sont gardés dans une base IndexedDB `sillon-tags`, la pochette en Blob, avec un maximum de 500 pistes. Les clés sont préfixées par l'utilisateur, et les URL d'objet sont révoquées quand elles ne servent plus.
+  - Import : le titre proposé devient « Artiste – Titre » au lieu du nom de fichier, sans jamais écraser une saisie. Les tags sont associés à l'id renvoyé par l'API.
+  - Pochette réelle partout où le composant `cover` est utilisé (barre de lecture, mini-lecteur, « En cours », bibliothèque, playlists), avec un repli sur le dégradé. L'artiste s'affiche sous le titre. Media Session reçoit l'artiste, l'album et la pochette.
+  - Pour les pistes déjà importées, les tags sont lus la première fois qu'elles sont jouées. Le backend reste inchangé : il ne stocke que le titre.
+* **Défauts trouvés par le sous-agent de test, puis corrigés :**
+  - **Changement de fichier à l'import :** choisir un autre fichier gardait le titre proposé pour le précédent, si bien que B était envoyé sous le titre de A. Le titre proposé est maintenant distingué d'une saisie.
+  - **Suppression pendant une lecture des tags :** les tags d'une piste supprimée pendant leur lecture réapparaissaient. Chaque piste a maintenant un compteur de génération, que la suppression invalide.
+  - **Pochettes après rechargement :** dans les listes, une pochette mémorisée ne revenait qu'après avoir rejoué le morceau. Le composant `cover` la recharge maintenant depuis IndexedDB dès l'affichage.
+  - **Changement de compte :** les tags du compte précédent restaient servis. Le cache est vidé au changement d'utilisateur et les clés sont préfixées par le compte.
+  - **Suppression d'une piste déjà supprimée (404) :** ses tags restaient orphelins.
+  - **Frame vide :** une frame de taille 0 arrêtait la lecture des frames suivantes, donc l'artiste et la pochette étaient perdus.
+  - **ID3v1 :** des restes d'une ancienne valeur après le `\0` étaient ajoutés au titre.
+  - **Caractères de contrôle :** `\n`, `\t` ou BEL restaient dans le titre envoyé au backend.
+  - **Image invalide :** sans repli, le lecteur d'écran annonçait une pochette qui ne s'affichait pas.
+* **Corrigé aussi pendant la vérification dans le navigateur :** dans « Écoutés récemment », les titres longs débordaient de leur carte et se chevauchaient (défaut d'UX3). « Effacer les données locales » efface maintenant aussi les pochettes.
+* **Limites connues :**
+  - Les tags ne suivent pas d'un appareil à l'autre, puisque le backend ne stocke que le titre.
+  - Les frames compressées ou chiffrées et les tags ID3v2 placés seulement en fin de fichier ne sont pas lus.
+  - Les noms de fichiers accentués sont mal décodés par le backend (`Ã©`). Ce défaut existait avant F19 et je ne l'ai pas corrigé, puisque le backend ne doit pas être modifié.
+* **Vérifications :**
+  - Frontend : 2652 tests sur 2652 réussis, dont 84 tests adverses, et `ng build` réussit.
+  - Dans le navigateur, sur les 6 vrais morceaux : pochettes et artistes affichés, Media Session renseignée. Après rechargement et sans lecture, les 6 pochettes sont bien affichées dans la liste et dans « Écoutés récemment ».

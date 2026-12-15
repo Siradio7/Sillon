@@ -165,7 +165,7 @@
     <div class="danger-row">
       <div>
         <p class="danger-label">Effacer les données locales</p>
-        <p class="muted">Historique d'écoute, préférences, durées et tempos mémorisés sur cet appareil.</p>
+        <p class="muted">Historique d'écoute, préférences, durées, tempos et pochettes mémorisés sur cet appareil.</p>
       </div>
       <button type="button" class="btn-secondary danger-btn" (click)="openClearDialog()">Effacer les données locales</button>
     </div>
@@ -182,7 +182,7 @@
 
   <dialog #clearDialog class="confirm glass" aria-labelledby="clear-title" aria-describedby="clear-desc">
     <h2 id="clear-title">Effacer les données locales ?</h2>
-    <p id="clear-desc">L'historique d'écoute, les préférences, les durées et les tempos (BPM) mémorisés seront supprimés de cet appareil. Vos morceaux, playlists et réglages ne sont pas touchés.</p>
+    <p id="clear-desc">L'historique d'écoute, les préférences, les durées, les tempos (BPM) et les pochettes mémorisés seront supprimés de cet appareil. Vos morceaux, playlists et réglages ne sont pas touchés.</p>
     <div class="dialog-actions">
       <button type="button" class="btn-secondary" (click)="closeClearDialog()" autofocus>Annuler</button>
       <button type="button" class="btn-primary danger-confirm" (click)="clearLocalData()">Effacer</button>

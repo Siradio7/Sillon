@@ -24,7 +24,7 @@
       </div>
 
       <div id="np-panel-cover" class="np-panel" role="tabpanel" tabindex="0" aria-labelledby="np-tab-cover" [hidden]="mobileTab() !== 'cover'">
-        <app-cover class="np-art" [seed]="track.id" [size]="300" [glow]="true" [playing]="player.isPlaying()" />
+        <app-cover class="np-art" [seed]="track.id" [label]="track.title" [size]="300" [glow]="true" [playing]="player.isPlaying()" />
       </div>
       <div id="np-panel-visuals" class="np-panel" role="tabpanel" aria-labelledby="np-tab-visuals" [hidden]="mobileTab() !== 'visuals'">
         @if (mobileTab() === 'visuals') {
@@ -119,9 +119,14 @@
 
   @if (player.currentTrack(); as track) {
     <div class="hero">
-      <app-cover class="art" [seed]="track.id" [size]="240" [glow]="true" [playing]="player.isPlaying()" />
+      <app-cover class="art" [seed]="track.id" [label]="track.title" [size]="240" [glow]="true" [playing]="player.isPlaying()" />
       <div class="meta">
         <h1>{{ track.title }}</h1>
+        @if (tags.tags(track.id); as t) {
+          @if (t.artist || t.album) {
+            <p class="artist">{{ t.artist }}@if (t.artist && t.album) { · }{{ t.album }}@if (t.year) { ({{ t.year }})}</p>
+          }
+        }
         <app-bpm-badge />
         <p class="file">{{ track.originalName }} · {{ format(track) }}</p>
         @if (fxTags().length > 0) {

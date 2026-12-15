@@ -101,7 +101,7 @@
                       {{ i + 1 }}
                     }
                   </span>
-                  <app-cover [seed]="t.id" [size]="40" [glow]="current" [playing]="current && player.isPlaying()" />
+                  <app-cover [seed]="t.id" [label]="t.title" [size]="40" [glow]="current" [playing]="current && player.isPlaying()" />
                   <span class="info">
                     <b class="title">{{ t.title }}</b>
                     <small class="muted">{{ t.originalName }}</small>
