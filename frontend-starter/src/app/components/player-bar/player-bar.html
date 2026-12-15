@@ -57,6 +57,9 @@
       <div class="position">
         <span aria-hidden="true">{{ formatTime(player.currentTime()) }}</span>
         <div class="seek" [class.has-wave]="waveBars().length > 0">
+        @if (loopZone(); as z) {
+          <div class="loop-zone" [class.active]="z.active" [style.left.%]="z.left" [style.width.%]="z.width" aria-hidden="true"></div>
+        }
         @if (waveBars().length) {
           <svg class="wave" [attr.viewBox]="'0 0 ' + waveBars().length + ' 100'" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs>
@@ -93,6 +96,7 @@
             [attr.aria-label]="'Vitesse ' + rateText() + ' — revenir à la vitesse normale'">{{ rateText() }}</button>
         }
       </div>
+      <app-ab-loop-controls />
     </div>
 
     <div class="right">
@@ -133,6 +137,8 @@
           <li><kbd>↑</kbd> <kbd>↓</kbd> volume</li>
           <li><kbd>N</kbd> suivant</li>
           <li><kbd>P</kbd> précédent</li>
+          <li><kbd>[</kbd> <kbd>]</kbd> points A / B</li>
+          <li><kbd>\</kbd> boucle A-B</li>
         </ul>
       </details>
     </div>

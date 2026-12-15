@@ -57,3 +57,9 @@ canvas {
   pointer-events: none;
   white-space: nowrap;
 }
+
+/* F16 : zone A-B. */
+.loop-zone { position: absolute; top: 0; bottom: 0; pointer-events: none; background: rgba(245, 165, 36, 0.12); border-inline: 1px dashed rgba(245, 165, 36, 0.7); transition: background-color .2s; }
+.loop-zone.active { background: rgba(245, 165, 36, 0.25); border-inline-style: solid; }
+@media (prefers-reduced-motion: reduce) { .loop-zone { transition: none; } }
+:host-context(html.reduce-motion) .loop-zone { transition: none; }

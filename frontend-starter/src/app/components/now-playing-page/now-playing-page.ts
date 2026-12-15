@@ -1,3 +1,4 @@
+import { AbLoopControlsComponent } from '../../shared/components/ab-loop-controls/ab-loop-controls';
 import { TrackTagsService } from '../../shared/library/id3/track-tags.service';
 import { ExportButtonComponent } from '../export-button/export-button';
 import { Component, computed, inject, signal } from '@angular/core';
@@ -36,7 +37,7 @@ const MOBILE_TABS: readonly MobileTab[] = ['cover', 'visuals', 'queue'];
 /** Vue plein écran « En cours de lecture » : piste, effets actifs, visualiseur et file d'attente. */
 @Component({
   selector: 'app-now-playing-page',
-  imports: [RouterLink, IconComponent, CoverComponent, VisualizerComponent, MilkdropComponent, WaveformComponent, ExportButtonComponent, BpmBadgeComponent],
+  imports: [RouterLink, IconComponent, CoverComponent, VisualizerComponent, MilkdropComponent, WaveformComponent, ExportButtonComponent, BpmBadgeComponent, AbLoopControlsComponent],
   templateUrl: './now-playing-page.html',
   styleUrl: './now-playing-page.css',
 })

@@ -141,3 +141,10 @@ button:focus-visible, input:focus-visible, .meta:focus-visible, .shortcuts summa
 :host-context(html.reduce-motion) .icon-btn.play.pulsing::after { opacity: 0.6; }
 .bpm-badge { align-self: flex-start; color: var(--color-text-muted); font-size: 0.85rem; }
 .artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--color-text-muted, inherit); }
+
+/* F16 : zone A-B surlignée sur la barre de progression. */
+.loop-zone { position: absolute; top: 50%; height: 32px; transform: translateY(-50%); background: rgba(245, 165, 36, 0.12); border-inline: 1px dashed rgba(245, 165, 36, 0.6); pointer-events: none; border-radius: 3px; transition: background-color .2s; }
+.loop-zone.active { background: rgba(245, 165, 36, 0.28); border-inline-style: solid; }
+app-ab-loop-controls { display: flex; justify-content: center; }
+@media (prefers-reduced-motion: reduce) { .loop-zone { transition: none; } }
+:host-context(html.reduce-motion) .loop-zone { transition: none; }

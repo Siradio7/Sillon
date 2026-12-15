@@ -948,3 +948,37 @@ Le plan complet du projet se trouve dans `PLAN_PROJET_LECTEUR.md`. Chaque foncti
 * **Vérifications :**
   - Frontend : 2652 tests sur 2652 réussis, dont 84 tests adverses, et `ng build` réussit.
   - Dans le navigateur, sur les 6 vrais morceaux : pochettes et artistes affichés, Media Session renseignée. Après rechargement et sans lecture, les 6 pochettes sont bien affichées dans la liste et dans « Écoutés récemment ».
+
+## F16 — Boucle A-B
+
+* **Modifications apportées :**
+  - `shared/audio/loop/ab-loop.ts` : logique pure.
+    - Les bornes sont ramenées dans [0, durée], et A et B sont inversés si B précède A.
+    - Une boucle dure au moins 0,5 s.
+    - Une fonction décide s'il faut revenir à A.
+  - `shared/audio/loop/ab-loop.service.ts` : points A et B, activation et annonce aria-live.
+    - Retour à A à chaque mise à jour du temps, et image par image pendant la lecture. La position est extrapolée selon la vitesse de lecture, pour revenir pile sur B.
+    - La boucle est effacée au changement de morceau.
+  - `player.service.ts` : nouvelle méthode `setLoopGuard`. Quand la boucle est active, il n'y a ni préchargement, ni fondu enchaîné, ni passage au morceau suivant.
+  - Interface :
+    - boutons A, B et Boucle, avec les temps « 0:10 → 0:12 » ;
+    - zone surlignée sur la forme d'onde et sur la barre de progression ;
+    - Maj+glisser sur la forme d'onde pour choisir la zone ;
+    - raccourcis `[`, `]` et `\`.
+* **Défauts trouvés par le sous-agent de test, puis corrigés :**
+  - **Raccourcis inaccessibles en AZERTY** : `[`, `]` et `\` demandent ⌥ sur Mac ou AltGr sur Windows, et les raccourcis rejetaient toute touche Alt. Ces caractères sont maintenant reconnus avec ⌥ et AltGr. Ctrl seul et Cmd restent laissés au navigateur.
+  - **Reprise après une pause** : la lecture revenait à A dès la reprise, parce que le calcul de la position repartait de l'instant de la pause. Il repart maintenant de l'instant de la reprise.
+  - **Mise en mémoire tampon** : la position calculée continuait d'avancer pendant que le son attendait des données, d'où un retour à A trop tôt. L'avance calculée est maintenant limitée à 1 s après la dernière position connue.
+  - **Points posés avant que la durée soit connue** : ils étaient ramenés à 0. Ils sont maintenant gardés tels quels et ajustés quand la durée arrive.
+  - **Borne invalide** : une borne non numérique faisait perdre la borne valide.
+* **Limites connues :**
+  - Le retour à A est un simple saut de position, sans fondu : un léger clic peut s'entendre.
+  - Les boucles ne sont pas mémorisées par morceau.
+  - Sur grand écran, la vue « En cours » affiche aussi la barre de lecture, donc les annonces aria-live sont lues deux fois.
+  - Le choix de la zone sur la forme d'onde demande Maj : au toucher, il ne reste que les boutons.
+* **Vérifications :**
+  - Frontend : 2736 tests sur 2736 réussis, dont 66 tests adverses, et `ng build` réussit.
+  - Dans le navigateur :
+    - A et B posés avec ⌥⇧( et ⌥⇧), comme sur un clavier AZERTY ;
+    - la lecture boucle bien entre 0:10 et 0:12 (relevé toutes les 250 ms) ;
+    - la zone est surlignée sur la forme d'onde.

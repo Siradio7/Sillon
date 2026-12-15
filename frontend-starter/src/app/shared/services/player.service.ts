@@ -140,6 +140,17 @@ export class PlayerService implements OnDestroy {
   /** Progression figée pendant une pause du fondu, sinon null. */
   private fadePausedAt: number | null = null;
 
+  /**
+   * Garde de bouclage (F16) : renvoie l'instant où reprendre si une boucle est active, sinon null.
+   * Tant qu'elle renvoie une valeur, ni le fondu enchaîné ni le passage au suivant ne se déclenchent.
+   */
+  private loopGuard: (() => number | null) | null = null;
+
+  /** Installe (ou retire avec null) la garde de bouclage A-B. */
+  setLoopGuard(guard: (() => number | null) | null): void {
+    this.loopGuard = guard;
+  }
+
   private readonly onPlay = () => this._isPlaying.set(true);
   private readonly onPause = () => this._isPlaying.set(false);
   // Pendant un chargement, les événements viennent encore de l'ancienne piste : on les ignore.
@@ -386,6 +397,14 @@ export class PlayerService implements OnDestroy {
   }
 
   private handleEnded(): void {
+    const loopStart = this.loopGuard?.() ?? null;
+    if (loopStart !== null) {
+      const deck = this.deck;
+      deck.currentTime = loopStart;
+      this._currentTime.set(loopStart);
+      this.safePlay(deck);
+      return;
+    }
     if (this._repeat() === 'one') {
       const deck = this.deck;
       deck.currentTime = 0;
@@ -517,6 +536,7 @@ export class PlayerService implements OnDestroy {
   private checkCrossfade(): void {
     const cf = this._crossfade();
     if (cf <= 0 || this._crossfading() || !this.engine.context || this._repeat() === 'one') return;
+    if (this.loopGuard?.() != null) return;
     const deck = this.deck;
     const dur = this._duration();
     if (deck.paused || dur <= 0 || this._currentIndex() < 0) return;

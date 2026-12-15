@@ -1,6 +1,9 @@
 @if (player.currentTrack()) {
   <div class="waveform" [style.height.px]="height()">
     <canvas #canvas aria-hidden="true"></canvas>
+    @if (loopZone(); as z) {
+      <div class="loop-zone" [class.active]="z.active" [style.left.%]="z.left" [style.width.%]="z.width" aria-hidden="true"></div>
+    }
     @if (waveform.error(); as message) {
       <p class="state error">{{ message }}</p>
     } @else if (waveform.loading()) {

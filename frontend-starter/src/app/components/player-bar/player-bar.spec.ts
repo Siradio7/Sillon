@@ -193,8 +193,8 @@ describe('PlayerBarComponent', () => {
     expect(details).not.toBeNull();
     expect(details.querySelector('summary')?.textContent?.trim()).toBe('Raccourcis');
     const keys = Array.from(details.querySelectorAll('kbd')).map((k) => k.textContent?.trim());
-    expect(keys).toEqual(['Espace', '←', '→', '↑', '↓', 'N', 'P']);
-    expect(details.querySelectorAll('li').length).toBe(5);
+    expect(keys).toEqual(['Espace', '←', '→', '↑', '↓', 'N', 'P', '[', ']', '\\']);
+    expect(details.querySelectorAll('li').length).toBe(7);
     expect(details.open).toBe(false);
   });
 

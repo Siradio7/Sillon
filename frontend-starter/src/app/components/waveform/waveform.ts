@@ -12,6 +12,7 @@ import {
 import { PlayerService } from '../../shared/services/player.service';
 import { WaveformService } from '../../shared/audio/waveform/waveform.service';
 import { timeAtX, xAtTime } from '../../shared/audio/waveform/compute-peaks';
+import { AbLoopService } from '../../shared/audio/loop/ab-loop.service';
 import { formatTime } from '../player-bar/format-time';
 
 /** Largeur d'une barre (px CSS). */
@@ -28,6 +29,16 @@ const BAR_STEP = 3;
 export class WaveformComponent {
   readonly player = inject(PlayerService);
   readonly waveform = inject(WaveformService);
+  readonly abLoop = inject(AbLoopService);
+  /** Zone A-B en % (surlignage), ou null. */
+  readonly loopZone = computed(() => {
+    const r = this.abLoop.range();
+    const d = this.duration();
+    if (!r || !(d > 0)) return null;
+    return { left: (r.a / d) * 100, width: ((r.b - r.a) / d) * 100, active: this.abLoop.active() };
+  });
+  /** Début d'une sélection Maj+glisser, sinon null. */
+  private selectFrom: number | null = null;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -144,6 +155,11 @@ export class WaveformComponent {
       // Capture indisponible : le glisser reste limité à l'élément.
     }
     el.focus();
+    if (event.shiftKey) {
+      // Maj+clic / Maj+glisser : définit la zone A-B au lieu de déplacer la lecture.
+      this.selectFrom = this.timeFromEvent(event);
+      return;
+    }
     this.dragging = true;
     this.dragTime.set(this.timeFromEvent(event));
   }
@@ -157,6 +173,14 @@ export class WaveformComponent {
 
   /** Relâchement : un seul seek à la position finale. */
   onPointerUp(event: PointerEvent): void {
+    if (this.selectFrom !== null) {
+      const from = this.selectFrom;
+      this.selectFrom = null;
+      const to = this.timeFromEvent(event);
+      // Simple Maj+clic : zone d'au moins la durée minimale à partir du point cliqué (normalisée).
+      this.abLoop.setRange(from, Math.abs(to - from) < 0.5 ? from + 4 : to);
+      return;
+    }
     if (!this.dragging) return;
     this.dragging = false;
     const t = this.timeFromEvent(event);
@@ -166,6 +190,7 @@ export class WaveformComponent {
 
   /** Annulation ou perte de capture : on abandonne le glisser sans seek. */
   onPointerCancel(): void {
+    this.selectFrom = null;
     this.dragging = false;
     this.dragTime.set(null);
   }

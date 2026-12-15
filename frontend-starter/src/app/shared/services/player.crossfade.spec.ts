@@ -970,4 +970,24 @@ describe('PlayerService — F15 fondu enchaîné', () => {
       expect(param(1).value).toBe(1);
     });
   });
+
+  // ---------------------------------------------------------------- F16
+  describe('F16 : boucle A-B active', () => {
+    it('ni préchargement ni fondu, et ended revient à A au lieu de passer au suivant', async () => {
+      await playing(['a', 'b'], 4);
+      service.setLoopGuard(() => 90);
+      for (const s of [91, 96, 99.5]) setTime(0, s);
+      httpMock.expectNone('/api/tracks/b/audio');
+      expect(service.crossfading()).toBe(false);
+      D(0).dispatchEvent(new Event('ended'));
+      await ticks();
+      httpMock.expectNone('/api/tracks/b/audio');
+      expect(service.currentTrack()?.id).toBe('a');
+      expect(service.currentTime()).toBe(90);
+      expect(D(0).currentTime).toBe(90);
+      // Garde retirée : le fondu reprend normalement.
+      service.setLoopGuard(null);
+      reachPreload('b');
+    });
+  });
 });

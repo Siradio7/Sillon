@@ -12,6 +12,8 @@ import { formatTime } from './format-time';
 import { repeatLabel } from './repeat-label';
 import { formatRate } from '../../shared/audio/format-rate';
 import { WaveformService } from '../../shared/audio/waveform/waveform.service';
+import { AbLoopService } from '../../shared/audio/loop/ab-loop.service';
+import { AbLoopControlsComponent } from '../../shared/components/ab-loop-controls/ab-loop-controls';
 import { downsamplePeaks } from '../../shared/library/waveform-bars';
 
 /** Nombre de barres de la forme d'onde de progression. */
@@ -20,7 +22,7 @@ const WAVE_BARS = 120;
 /** Barre de lecture fixe en bas de l'écran (contrôles du lecteur global). */
 @Component({
   selector: 'app-player-bar',
-  imports: [IconComponent, RouterLink, CoverComponent, BpmBadgeComponent],
+  imports: [IconComponent, RouterLink, CoverComponent, BpmBadgeComponent, AbLoopControlsComponent],
   templateUrl: './player-bar.html',
   styleUrl: './player-bar.css',
 })
@@ -41,6 +43,15 @@ export class PlayerBarComponent {
   readonly progress = computed(() => {
     const d = this.player.duration();
     return d > 0 ? Math.min(1, Math.max(0, this.player.currentTime() / d)) : 0;
+  });
+
+  readonly abLoop = inject(AbLoopService);
+  /** Zone A-B en pourcentage de la durée (surlignage), ou null. */
+  readonly loopZone = computed(() => {
+    const r = this.abLoop.range();
+    const d = this.player.duration();
+    if (!r || !(d > 0)) return null;
+    return { left: (r.a / d) * 100, width: ((r.b - r.a) / d) * 100, active: this.abLoop.active() };
   });
 
   /** Volume mémorisé avant la coupure du son. */

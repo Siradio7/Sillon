@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, OnDestroy, inject } from '@angular/core';
 import { AudioEngineService } from '../audio/audio-engine.service';
+import { AbLoopService } from '../audio/loop/ab-loop.service';
 import { PlayerService } from './player.service';
 
 /** Pas de déplacement dans la piste, en secondes. */
@@ -18,11 +19,15 @@ const SPACE_ACTIVATED =
 /** Éléments dont les flèches règlent nativement la valeur. */
 const ARROW_CONTROLLED = '[role="slider"], [role="spinbutton"], [role="listbox"], [role="tablist"], [role="radiogroup"]';
 
+/** Touches de la boucle A-B (F16). */
+const LOOP_KEYS = new Set(['[', ']', '\\']);
+
 @Injectable({ providedIn: 'root' })
 export class KeyboardShortcutsService implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly player = inject(PlayerService);
   private readonly engine = inject(AudioEngineService);
+  private readonly abLoop = inject(AbLoopService);
 
   private readonly listener = (event: KeyboardEvent): void => {
     this.handleKey(event);
@@ -41,9 +46,20 @@ export class KeyboardShortcutsService implements OnDestroy {
    * uniquement si la touche correspond à un raccourci appliqué.
    */
   handleKey(event: KeyboardEvent): boolean {
-    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return false;
+    if (event.defaultPrevented || event.metaKey) return false;
     const target = event.target instanceof Element ? event.target : null;
     if (target && this.isEditable(target)) return false;
+    // F16 : [ = A, ] = B, \ = boucle. Reconnus par le caractère produit, y compris avec ⌥ (Mac AZERTY : ⌥⇧( ⌥⇧) ⌥⇧:)
+    // ou AltGr (Windows AZERTY : Ctrl+Alt) : ces caractères n'existent pas sans modificateur en AZERTY.
+    // Ctrl seul (sans Alt) : raccourci du navigateur (Ctrl+[ …), laissé tel quel.
+    if (LOOP_KEYS.has(event.key) && !(event.ctrlKey && !event.altKey)) {
+      if (event.repeat || !this.player.currentTrack()) return false;
+      if (event.key === '[') this.abLoop.setA();
+      else if (event.key === ']') this.abLoop.setB();
+      else this.abLoop.toggle();
+      return this.consume(event);
+    }
+    if (event.ctrlKey || event.altKey) return false;
 
     const isSpace = event.code === 'Space' || event.key === ' ';
     const lower = event.key.toLowerCase();
