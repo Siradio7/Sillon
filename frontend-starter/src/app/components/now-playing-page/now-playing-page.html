@@ -56,6 +56,7 @@
       <div class="np-title-row">
         <div class="np-meta">
           <h1 class="np-title">{{ track.title }}</h1>
+          <app-bpm-badge />
           <p class="file">{{ track.originalName }} · {{ format(track) }}</p>
         </div>
         <button
@@ -121,6 +122,7 @@
       <app-cover class="art" [seed]="track.id" [size]="240" [glow]="true" [playing]="player.isPlaying()" />
       <div class="meta">
         <h1>{{ track.title }}</h1>
+        <app-bpm-badge />
         <p class="file">{{ track.originalName }} · {{ format(track) }}</p>
         @if (fxTags().length > 0) {
           <ul class="tags" aria-label="Effets actifs">

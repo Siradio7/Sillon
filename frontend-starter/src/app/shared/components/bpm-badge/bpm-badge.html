@@ -1,0 +1,8 @@
+@if (bpmService.bpm(); as bpm) {
+  <span class="bpm" title="Tempo estimé" [attr.aria-label]="'Tempo estimé : ' + bpm + ' BPM'">
+    <span class="dot" aria-hidden="true" [class.pulse]="playing()" [style.animation-duration]="beat()"></span>
+    {{ bpm }} BPM
+  </span>
+} @else if (bpmService.analyzing()) {
+  <span class="bpm pending" title="Tempo estimé : analyse en cours" aria-label="Tempo estimé : analyse en cours">… BPM</span>
+}

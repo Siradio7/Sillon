@@ -139,3 +139,4 @@ button:focus-visible, input:focus-visible, .meta:focus-visible, .shortcuts summa
 .seek.has-wave input:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 4px; }
 /* Préférence « Réduire les animations » de l'application (classe sur <html>). */
 :host-context(html.reduce-motion) .icon-btn.play.pulsing::after { opacity: 0.6; }
+.bpm-badge { align-self: flex-start; color: var(--color-text-muted); font-size: 0.85rem; }

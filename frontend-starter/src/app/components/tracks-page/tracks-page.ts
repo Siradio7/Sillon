@@ -16,6 +16,7 @@ import { PlayHistoryService } from '../../shared/library/play-history.service';
 import { HistoryTrack } from '../../shared/library/play-history';
 import { TrackDurationService } from '../../shared/library/track-duration.service';
 import { formatDuration } from '../../shared/library/track-durations';
+import { BpmService } from '../../shared/audio/bpm/bpm.service';
 import { IMPORT_STATUS_LABELS, ImportQueueService } from '../../shared/library/import-queue.service';
 import { TRACK_SORTS, TrackSort, isTrackSort, loadTrackSort, saveTrackSort, sortTracks } from '../../shared/library/sort-tracks';
 
@@ -123,6 +124,8 @@ export class TracksPageComponent {
   readonly imports = inject(ImportQueueService);
   readonly importStatusLabels = IMPORT_STATUS_LABELS;
   readonly formatDuration = formatDuration;
+  readonly bpmService = inject(BpmService);
+  readonly roundBpm = (b: number) => Math.round(b);
   /** Vrai pendant le survol de la page par des fichiers glissés. */
   readonly dragActive = signal(false);
   private dragDepth = 0;

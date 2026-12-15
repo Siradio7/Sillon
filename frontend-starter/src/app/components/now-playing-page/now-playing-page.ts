@@ -2,6 +2,7 @@ import { ExportButtonComponent } from '../export-button/export-button';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { BpmBadgeComponent } from '../../shared/components/bpm-badge/bpm-badge';
 import { PlayerService } from '../../shared/services/player.service';
 import { ActiveEffectsService } from '../../shared/audio/active-effects.service';
 import { AudioEngineService } from '../../shared/audio/audio-engine.service';
@@ -34,7 +35,7 @@ const MOBILE_TABS: readonly MobileTab[] = ['cover', 'visuals', 'queue'];
 /** Vue plein écran « En cours de lecture » : piste, effets actifs, visualiseur et file d'attente. */
 @Component({
   selector: 'app-now-playing-page',
-  imports: [RouterLink, IconComponent, CoverComponent, VisualizerComponent, MilkdropComponent, WaveformComponent, ExportButtonComponent],
+  imports: [RouterLink, IconComponent, CoverComponent, VisualizerComponent, MilkdropComponent, WaveformComponent, ExportButtonComponent, BpmBadgeComponent],
   templateUrl: './now-playing-page.html',
   styleUrl: './now-playing-page.css',
 })

@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { BpmBadgeComponent } from '../../shared/components/bpm-badge/bpm-badge';
 import { AudioEngineService } from '../../shared/audio/audio-engine.service';
 import { ActiveEffectsService } from '../../shared/audio/active-effects.service';
 import { PlayerService } from '../../shared/services/player.service';
@@ -18,7 +19,7 @@ const WAVE_BARS = 120;
 /** Barre de lecture fixe en bas de l'écran (contrôles du lecteur global). */
 @Component({
   selector: 'app-player-bar',
-  imports: [IconComponent, RouterLink, CoverComponent],
+  imports: [IconComponent, RouterLink, CoverComponent, BpmBadgeComponent],
   templateUrl: './player-bar.html',
   styleUrl: './player-bar.css',
 })

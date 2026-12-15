@@ -139,7 +139,7 @@
 .track-item { cursor: pointer; transition: background-color 0.15s ease; }
 .track-item:hover { background: var(--surface-hover); }
 .track-item:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.col-duration { width: 4.5rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.col-duration { min-width: 4.5rem; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Barres d'égaliseur du morceau en cours */
 .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 16px; }
@@ -190,3 +190,4 @@
 :host-context(html.reduce-motion) .eq i:nth-child(odd) { transform: scaleY(0.55); }
 :host-context(html.reduce-motion) .eq i:nth-child(even) { transform: scaleY(0.9); }
 :host-context(html.reduce-motion) .recent-card:hover { transform: none; }
+.row-bpm { margin-left: 0.25em; font-size: 0.85em; white-space: nowrap; }

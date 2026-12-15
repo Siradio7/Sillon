@@ -887,3 +887,34 @@ Le plan complet du projet se trouve dans `PLAN_PROJET_LECTEUR.md`. Chaque foncti
   - le rendu a pris 8 s pour 3 min 36 s d'audio, et la barre de progression est montée de 10 à 100 % ;
   - le fichier `Ninho Jefe (Sillon).wav` (36 Mo) a un en-tête valide : RIFF/WAVE, PCM, 2 canaux, 44,1 kHz, 16 bits ;
   - la notification a signalé une normalisation du volume.
+
+## F17 — Détection du BPM
+
+* **Modifications apportées :**
+  - `shared/audio/bpm/bpm-detect.ts` : estimation du tempo en JS pur, sur les 60 s centrales du morceau, en cinq étapes.
+    1. Courbe d'attaque : on mesure l'énergie RMS sur des fenêtres glissantes de 50 ms, avec un pas de 5 ms, et on ne garde que ses hausses.
+    2. Pics : seuil adaptatif, période réfractaire de 100 ms, et une hausse d'au moins 5 % du RMS maximal.
+    3. Histogramme des intervalles entre chaque pic et ses 10 suivants, pondérés par la force des deux pics.
+    4. Score de chaque tempo candidat entre 70 et 360 BPM : masse de l'histogramme à P, 2P, 3P et 4P (tolérance ±3 %), moins une pénalité à P/2 et 1,5P.
+    5. Affinage de la période, repli du tempo dans [70, 180] et calcul d'une confiance. Le résultat est `null` en cas de silence, de trop peu de pics ou de confiance inférieure à 0,2.
+  - `shared/audio/bpm/bpm.service.ts` : analyse automatique à chaque changement de morceau.
+    - Rendu hors ligne en mono à 11 025 Hz, à travers un passe-bas de 150 Hz.
+    - Une seule analyse à la fois ; changer de morceau annule la précédente.
+    - Cache localStorage borné à 500 morceaux.
+    - Le BPM affiché tient compte de la vitesse de lecture.
+  - `shared/components/bpm-badge/` : badge « 120 BPM » (ou « … BPM » pendant l'analyse) avec un point qui pulse au tempo, coupé sous reduced-motion. Il est affiché dans la barre de lecture et dans la vue « En cours », et le BPM apparaît aussi à côté de la durée dans la bibliothèque bureau.
+* **Défauts trouvés par le sous-agent de test, puis corrigés :**
+  - Une note grave tenue, sans aucune attaque, donnait un faux tempo avec une confiance de 97 à 100 %. La fenêtre RMS de 5 ms ne couvrait pas une période complète de la note et créait des ondulations périodiques.
+    - Correction : fenêtre glissante de 50 ms, et une hausse minimale de 5 % du RMS maximal pour compter une attaque.
+  - Du bruit filtré à 150 Hz (ce que reçoit réellement l'analyse) publiait un tempo dans 9 cas sur 10.
+  - Un léger swing (un temps sur deux en retard de 10 ms) divisait par deux les tempos rapides : 160 devenait 80. Le score prend maintenant la masse de l'histogramme dans une tolérance relative de ±3 %, et plus seulement le bac central.
+  - Un seul échantillon NaN donnait une confiance NaN, et le tempo était quand même publié. Les échantillons non finis comptent maintenant comme du silence.
+  - « … BPM » disparaissait pendant que l'analyse continuait (quand le lecteur rechargeait le même fichier).
+* **Corrigé aussi, sur une remarque du testeur :** « Effacer les données locales » (page profil) efface maintenant aussi les tempos mémorisés.
+* **Limites connues :**
+  - L'analyse suppose un tempo constant et des basses marquées : la musique sans percussions ou à tempo variable est mal estimée, voire non estimée.
+  - Le tempo est toujours ramené dans [70, 180], donc il peut être à l'octave du tempo ressenti (60 BPM est affiché 120).
+  - Le morceau est décodé une seconde fois : la forme d'onde ne garde pas le décodage en cache.
+* **Vérifications :** 84 tests ajoutés par le sous-agent de test et 1 test pour l'effacement, plus ceux de l'implémentation. Frontend : 2542 tests sur 2542 réussis, et `ng build` réussit.
+  - Précision vérifiée de 60 à 180 BPM, de 22,05 à 48 kHz, avec bruit, swing, temps manquants et décalage de phase.
+  - Vérifié dans le navigateur sur 6 vrais morceaux : 120, 90, 127, 127, 88 et 81 BPM, avec des confiances de 0,36 à 0,98. Avant la correction, deux morceaux de trap ressortaient au double (172 et 179).

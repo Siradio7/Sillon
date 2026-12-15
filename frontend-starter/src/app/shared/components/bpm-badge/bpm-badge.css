@@ -1,0 +1,55 @@
+:host {
+  display: inline-flex;
+}
+
+.bpm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.05em 0.5em;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.pending {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.dot {
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.6;
+}
+
+.dot.pulse {
+  animation: bpm-pulse 0.5s ease-out infinite;
+}
+
+@keyframes bpm-pulse {
+  0% {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.8);
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot.pulse {
+    animation: none;
+  }
+}
+
+:host-context(html.reduce-motion) .dot.pulse {
+  animation: none;
+}

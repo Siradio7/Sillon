@@ -169,6 +169,8 @@
             <td class="col-duration muted">
               @let d = durations.durations()[track.id];
               @if (d) { {{ formatDuration(d) }} } @else { <span aria-hidden="true">—</span><span class="sr-only">Durée inconnue</span> }
+              @let bpm = bpmService.cache()[track.id];
+              @if (bpm) { <span class="row-bpm" title="Tempo estimé">· {{ roundBpm(bpm) }} BPM</span> }
             </td>
             <td class="col-actions">
               <div class="row-actions" (click)="$event.stopPropagation()">

@@ -4,6 +4,7 @@
       <app-cover class="thumb" [seed]="track.id" [size]="52" [glow]="player.isPlaying()" />
       <a class="meta" routerLink="/now-playing" [attr.aria-label]="'Afficher la lecture en cours : ' + track.title">
         <b class="title">{{ track.title }}</b>
+        <app-bpm-badge class="bpm-badge" />
         <span class="file">{{ track.originalName }}</span>
       </a>
       @if (player.loading()) {
