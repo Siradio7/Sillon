@@ -1,0 +1,31 @@
+<div class="export" [class.compact]="compact()">
+  @if (exporter.busy()) {
+    <div
+      class="bar"
+      role="progressbar"
+      aria-label="Progression de l'export WAV"
+      aria-valuemin="0"
+      aria-valuemax="100"
+      [attr.aria-valuenow]="percent()"
+      [attr.aria-valuetext]="statusText()"
+      [class.indeterminate]="percent() === null"
+    >
+      <span class="fill" [style.width.%]="percent() ?? 100"></span>
+    </div>
+    <button type="button" class="btn cancel" (click)="cancel()">Annuler</button>
+  } @else {
+    <button
+      type="button"
+      class="btn primary"
+      [disabled]="!canExport()"
+      [attr.title]="canExport() ? null : 'Aucun morceau en cours'"
+      (click)="start()"
+    >
+      <span aria-hidden="true">⤓</span> Exporter en WAV
+    </button>
+  }
+  <p class="status" role="status">{{ statusText() }}</p>
+  @if (exporter.pitchWarning() && canExport()) {
+    <p class="hint">« Conserver la hauteur » n'est pas reproductible à l'export : la vitesse modifiera aussi la hauteur.</p>
+  }
+</div>

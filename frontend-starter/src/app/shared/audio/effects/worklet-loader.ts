@@ -8,6 +8,13 @@ export const BITCRUSHER_PROCESSOR_NAME = 'sillon-bitcrusher';
 export const bitcrusherUnavailable = signal(false);
 
 const loaded = new WeakMap<BaseAudioContext, Promise<boolean>>();
+/** Contextes de rendu hors ligne (export) : leur résultat n'est pas reflété dans l'interface du lecteur. */
+const offlineContexts = new WeakSet<BaseAudioContext>();
+
+/** Marque un contexte comme rendu hors ligne (export) : un échec de chargement n'y est pas affiché comme une panne du lecteur. */
+export function markOfflineContext(ctx: BaseAudioContext): void {
+  offlineContexts.add(ctx);
+}
 
 /**
  * Charge le module du bitcrusher une seule fois par contexte, via une URL de Blob.
@@ -20,7 +27,7 @@ export function ensureBitcrusherModule(ctx: BaseAudioContext): Promise<boolean> 
   }
   const promise = load(ctx).then((ok) => {
     // Reflète le dernier contexte chargé : un échec passé ne marque pas le bitcrusher indisponible pour toujours.
-    bitcrusherUnavailable.set(!ok);
+    if (!offlineContexts.has(ctx)) bitcrusherUnavailable.set(!ok);
     return ok;
   });
   loaded.set(ctx, promise);

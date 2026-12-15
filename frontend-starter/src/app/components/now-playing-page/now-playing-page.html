@@ -81,6 +81,7 @@
 
       <p class="crossfade-status" aria-live="polite">@if (player.crossfading()) {Fondu en cours…}</p>
       <app-waveform />
+      <app-export-button [compact]="true" />
 
       <div class="np-controls">
         <button type="button" class="icon-round small" [class.on]="player.shuffle()" (click)="player.toggleShuffle()" [attr.aria-pressed]="player.shuffle()" aria-label="Aléatoire">
@@ -134,6 +135,7 @@
     <p class="crossfade-status" aria-live="polite">@if (player.crossfading()) {Fondu en cours…}</p>
 
     <app-waveform />
+      <app-export-button [compact]="true" />
 
     <section class="visuals" aria-labelledby="visuals-title">
       <div class="visuals-head">

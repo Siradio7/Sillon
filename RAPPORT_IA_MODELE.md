@@ -850,3 +850,40 @@ Le plan complet du projet se trouve dans `PLAN_PROJET_LECTEUR.md`. Chaque foncti
   - l'avatar, la date et l'ancienneté s'affichent correctement ;
   - les statistiques correspondent à l'API (2 morceaux, 14,2 Mo) ;
   - l'interrupteur « Réduire les animations » pose et retire bien la classe sur `<html>`.
+
+## F18 — Export du morceau avec ses effets (WAV)
+
+* **Modifications apportées :**
+  - `shared/audio/export/wav-encoder.ts` : encodage WAV PCM 16 bits entrelacé en JS pur.
+    - En-tête RIFF/WAVE/fmt/data écrit avec `DataView` en little-endian.
+    - Échantillons bornés à [−1, 1], NaN converti en 0.
+    - Normalisation de crête à 0,989 quand le rendu dépasse 0 dBFS.
+  - `shared/audio/export/offline-render.service.ts` : rendu dans un `OfflineAudioContext`.
+    - Le morceau courant est décodé puis rendu avec l'égaliseur (s'il est actif) et les pédales actives, dans l'ordre, recréées par `EFFECT_REGISTRY[kind].create(ctx, params)` avec leurs réglages et leur mix. Le contournement global est respecté.
+    - La vitesse est appliquée par `playbackRate`, et la durée rendue est la durée divisée par la vitesse, plus une traîne de réverbération ou d'écho.
+    - Le bitcrusher charge son AudioWorklet dans le contexte hors ligne.
+    - La progression avance par `suspend(t)` en 20 paliers ; l'export s'annule avec un `AbortController`, un seul export à la fois, et il est plafonné à 10 min.
+  - `shared/audio/export/export-file-name.ts` : nom de fichier `<titre> (Sillon).wav` assaini, puis téléchargement par Blob et lien temporaire.
+  - `components/export-button/` : bouton « Exporter en WAV » dans l'en-tête du Studio et dans la vue « En cours ».
+    - Pendant l'export, une barre `role="progressbar"` et un bouton Annuler s'affichent, et l'état est annoncé avec `role="status"`.
+    - Un avertissement apparaît quand « Conserver la hauteur » est actif, car ce réglage n'est pas reproductible hors ligne.
+  - `shared/testing/fake-audio-context.ts` : ajout d'un `FakeOfflineAudioContext`.
+* **Défauts trouvés par le sous-agent de test (9), puis corrigés :**
+  - Un échec du module bitcrusher dans le contexte d'export marquait le bitcrusher « indisponible » dans le lecteur.
+    - Les contextes d'export sont maintenant marqués (`markOfflineContext`) et ne touchent plus à l'état affiché.
+    - L'export prévient désormais si le bitcrusher n'a pas pu être appliqué.
+  - Le focus était perdu au lancement de l'export et après Annuler. Il va maintenant sur « Annuler », puis revient sur « Exporter en WAV ».
+  - La traîne d'écho valait 2 s fixes et coupait les répétitions. Elle est maintenant calculée jusqu'à −60 dB (temps × ln(0,001)/ln(retour), au plus 30 s), et la traîne de réverbération inclut le pré-délai.
+  - Les réglages étaient relus après le décodage. Ils sont maintenant figés au clic, comme le morceau.
+  - Un seul échantillon infini rendait tout le morceau muet à la normalisation.
+  - Fréquence, nombre de canaux et taille au-delà des limites du format WAV (4 Go) n'étaient pas vérifiés.
+  - Le nom de fichier pouvait commencer par un point (fichier caché) ou couper un emoji en deux ; les caractères de contrôle bidi sont aussi retirés. L'URL du fichier est révoquée après 1 s au lieu de 0.
+* **Limites connues :**
+  - « Conserver la hauteur » n'est pas reproductible hors ligne : la vitesse change aussi la hauteur, comme sur un vinyle.
+  - Le volume maître et le fondu enchaîné ne sont pas rendus.
+  - Un export continue si on quitte la page, et le téléchargement a lieu à la fin.
+* **Vérifications :** 92 tests ajoutés par le sous-agent de test, plus ceux de l'implémentation. Frontend : 2433 tests sur 2433 réussis, et `ng build` réussit.
+  Vérifié dans le navigateur avec un vrai morceau et l'ambiance « Slowed + Reverb » (×0,85) :
+  - le rendu a pris 8 s pour 3 min 36 s d'audio, et la barre de progression est montée de 10 à 100 % ;
+  - le fichier `Ninho Jefe (Sillon).wav` (36 Mo) a un en-tête valide : RIFF/WAVE, PCM, 2 canaux, 44,1 kHz, 16 bits ;
+  - la notification a signalé une normalisation du volume.

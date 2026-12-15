@@ -363,3 +363,79 @@ export function installFakeAudioContext(): () => void {
     g['webkitAudioContext'] = previous.webkitAudioContext;
   };
 }
+
+/**
+ * Double d'OfflineAudioContext : `startRendering` traverse les `suspend(t)` programmés dans l'ordre
+ * (chacun attend `resume()`), puis résout un tampon silencieux de la taille demandée.
+ * `decodeAudioData` renvoie `FakeOfflineAudioContext.nextDecoded` (ou rejette si c'est une erreur).
+ */
+export class FakeOfflineAudioContext extends FakeAudioContext {
+  /** Contextes créés (dans l'ordre). */
+  static instances: FakeOfflineAudioContext[] = [];
+  /** Résultat du prochain décodage. */
+  static nextDecoded: FakeAudioBuffer | Error = new FakeAudioBuffer({ numberOfChannels: 2, length: 44100, sampleRate: 44100 });
+  /** Remplit le tampon rendu avant résolution (facultatif). */
+  static fill: ((buffer: FakeAudioBuffer) => void) | null = null;
+
+  readonly length: number;
+  readonly numberOfChannels: number;
+  renderingStarted = false;
+  readonly suspendTimes: number[] = [];
+  private readonly suspends: { time: number; resolve: () => void }[] = [];
+  private resumeWaiter: (() => void) | null = null;
+
+  constructor(numberOfChannels: number, length: number, sampleRate: number) {
+    super();
+    this.numberOfChannels = numberOfChannels;
+    this.length = length;
+    this.sampleRate = sampleRate;
+    FakeOfflineAudioContext.instances.push(this);
+  }
+
+  decodeAudioData(_data: ArrayBuffer): Promise<FakeAudioBuffer> {
+    const next = FakeOfflineAudioContext.nextDecoded;
+    return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+  }
+
+  override suspend(time?: number): Promise<void> {
+    if (time === undefined) return super.suspend();
+    this.suspendTimes.push(time);
+    return new Promise<void>((resolve) => this.suspends.push({ time, resolve }));
+  }
+
+  override resume(): Promise<void> {
+    this.state = 'running';
+    const w = this.resumeWaiter;
+    this.resumeWaiter = null;
+    w?.();
+    return Promise.resolve();
+  }
+
+  async startRendering(): Promise<FakeAudioBuffer> {
+    this.renderingStarted = true;
+    this.state = 'running';
+    for (const s of [...this.suspends].sort((a, b) => a.time - b.time)) {
+      this.state = 'suspended';
+      const resumed = new Promise<void>((r) => (this.resumeWaiter = r));
+      s.resolve();
+      await resumed;
+    }
+    const buffer = new FakeAudioBuffer({ numberOfChannels: this.numberOfChannels, length: this.length, sampleRate: this.sampleRate });
+    FakeOfflineAudioContext.fill?.(buffer);
+    this.state = 'closed';
+    return buffer;
+  }
+}
+
+/** Remplace globalThis.OfflineAudioContext par FakeOfflineAudioContext ; renvoie la fonction de restauration. */
+export function installFakeOfflineAudioContext(): () => void {
+  const g = globalThis as Record<string, unknown>;
+  const previous = g['OfflineAudioContext'];
+  FakeOfflineAudioContext.instances = [];
+  FakeOfflineAudioContext.fill = null;
+  FakeOfflineAudioContext.nextDecoded = new FakeAudioBuffer({ numberOfChannels: 2, length: 44100, sampleRate: 44100 });
+  g['OfflineAudioContext'] = FakeOfflineAudioContext;
+  return () => {
+    g['OfflineAudioContext'] = previous;
+  };
+}

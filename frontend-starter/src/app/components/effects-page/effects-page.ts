@@ -1,3 +1,4 @@
+import { ExportButtonComponent } from '../export-button/export-button';
 import { DOCUMENT } from '@angular/common';
 import {
   afterRenderEffect,
@@ -54,7 +55,7 @@ function isTextField(target: EventTarget | null): boolean {
 
 /** Page « Studio » en onglets : Ambiances, Égaliseur, Pédalier et Mes réglages ; contournement, historique et vu-mètres. */
 @Component({
-  imports: [PlaybackControlsComponent, EqCurveEditorComponent, EffectsRackComponent, UserPresetsComponent, StudioMetersComponent],
+  imports: [PlaybackControlsComponent, EqCurveEditorComponent, EffectsRackComponent, UserPresetsComponent, StudioMetersComponent, ExportButtonComponent],
   templateUrl: './effects-page.html',
   styleUrl: './effects-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
