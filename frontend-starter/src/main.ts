@@ -5,6 +5,7 @@ import { provideAnimationsAsync } from "@angular/platform-browser/animations/asy
 import { AppComponent } from './app/components/app/app';
 import { routes } from './app/routes';
 import { authInterceptor } from './app/shared/interceptors/auth.interceptor';
+import { apiBaseUrlInterceptor } from './app/shared/interceptors/api-base-url.interceptor';
 
 bootstrapApplication(AppComponent, {
   providers: [
@@ -20,7 +21,7 @@ bootstrapApplication(AppComponent, {
         },
       }),
     ),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([apiBaseUrlInterceptor, authInterceptor])),
     provideAnimationsAsync(),
   ],
 }).catch(console.error);
