@@ -348,6 +348,44 @@ Seul le **backend** fait autorité : c'est lui qui contrôle cryptographiquement
 
 Le plan complet du projet se trouve dans `PLAN_PROJET_LECTEUR.md`. Chaque fonctionnalité est réalisée en deux temps : un sous-agent l'implémente, puis un second sous-agent écrit les tests et vérifie le résultat. Claude relit ensuite le code et relance les tests et le build avant le commit.
 
+## Méthode de travail avec l'IA (projet)
+
+* **Assistant et mode :** Claude Code dans l'application de bureau Claude (onglet Code), avec le modèle Claude Opus. L'assistant lit et modifie les fichiers du dépôt, lance les commandes (`npx ng test`, `npx ng build`, `git`), et pilote un navigateur intégré pour vérifier l'application sur `http://localhost:4300`.
+* **Sous-agents :** pour chaque fonctionnalité, deux sous-agents, à la demande explicite de l'étudiant :
+  1. un sous-agent d'**implémentation**, lancé avec un effort de réflexion faible (« sans réfléchir ») ;
+  2. un sous-agent de **test adverse**, qui écrit des tests `*.spec.ts` contre le code produit sans le corriger. Chaque défaut trouvé est gardé sous la forme d'un test `it.fails("DÉFAUT : …")`, qui échoue tant que le défaut existe.
+* **Après les sous-agents :** l'assistant relit le code, corrige les défauts, transforme les tests « DÉFAUT » en tests « non-régression », relance toute la suite et le build, puis vérifie dans le navigateur.
+* **Règles imposées à l'assistant** (fichiers `CLAUDE.md`, `AGENTS.md`, `best-practices.md`) :
+  - ne jamais modifier `backend/` ni le contrat `API_CONTRACT.md` ;
+  - Angular 22 standalone, `inject()`, signals, `@if` et `@for` ;
+  - aucune bibliothèque audio, uniquement les API natives (Web Audio, AudioWorklet, OfflineAudioContext, Media Session, IndexedDB, WebGL2) ;
+  - commit seulement après l'accord de l'étudiant, une fonctionnalité à la fois.
+* **Prompts de l'étudiant** (formulations réelles, dans l'ordre) :
+
+| Étape | Prompt |
+|---|---|
+| Lancement du projet | « le prof nous a donné le champ libre pour faire un projet au dessus de celui là, son domaine du web c'est la musique en utilisant les api natives du web pour le son […] moi je voudrais faire un lecteur mp3 du genre spotify mais avec des effets de tout genre, je veux que tu me proposes des choses » |
+| Méthode | « propose d'abord un plan complet que tu vas enregistrer dans le depot. et pour chaque fonctionnalité que tu ajoutes crée 2 sous agents: 1 qui implement la fonctionnalité sans reflechir et 1 autre qui teste la fonctionnalité » |
+| F0 à F9 | « Oui, lance F0 », puis « Oui, commit + F1 », « Commite et enchaîne »… jusqu'à « Oui, commit + F9 » |
+| Refonte de l'interface | « avant de passer aux fonctionnalités suivantes, je veux qu'on parle de la ui », puis le choix « Studio sombre » |
+| Visuels | « je veux que tu me rajoutes des visuels milkdrops » |
+| F10 à F15 | « Oui, lance F10 », « Oui, lance F11 », le choix « IndexedDB (navigateur) » pour le stockage, « Oui, lance F14 »… |
+| Refonte UX | « je veux qu'on se concentre sur l'ui et l'ux je veux qu'on ameliore beaucoup propose moi quelque chose », puis « J'ai des retouches » |
+| Profil | « ameliore la partie mon profil » |
+| F16 à F19 | « Lance F18 », « Lance F17 », « lance F19 », « c'est quoi F16 », « Lance F16 » |
+| Déploiement | « comment deployer le projet », « je peux pas deployer sur vercel ? », « on va deployer d'abord le frontend », « on déploie l'API maintenant », puis deux captures d'écran d'erreurs (Railway, puis 405 sur Vercel) |
+| Commit | « Commit + push » ou « Oui, commit + … » avant chaque commit |
+
+* **Propositions refusées ou écartées :**
+  - **Ajouter des musiques à partir d'un lien YouTube** (demande de l'étudiant) : l'assistant l'a déconseillé, pour trois raisons.
+    - Les conditions d'utilisation de YouTube interdisent d'extraire l'audio, et les morceaux sont protégés par le droit d'auteur.
+    - Le navigateur n'a pas accès au flux audio de YouTube.
+    - Il aurait fallu modifier le backend, ce qui est interdit.
+
+    L'assistant a proposé une alternative légale : intégrer le lecteur YouTube officiel, mais sans les effets. L'étudiant a choisi de passer à F19.
+  - **Déployer l'API sur Vercel** : écarté. Les fonctions serverless limitent les requêtes à 4,5 Mo et n'ont pas de disque persistant pour les MP3. L'API est hébergée sur Railway (voir « Déploiement »).
+  - **Fermer le serveur `ng serve` de l'étudiant** (`kill`) : refusé par le système d'autorisations de l'assistant. L'étudiant a relancé le serveur lui-même.
+
 ## F0 — Préparation et outillage de test
 
 * **Objectif :** préparer le dépôt pour le travail sur l'audio, et pouvoir tester la Web Audio API sous jsdom, qui ne la fournit pas.
@@ -982,3 +1020,104 @@ Le plan complet du projet se trouve dans `PLAN_PROJET_LECTEUR.md`. Chaque foncti
     - A et B posés avec ⌥⇧( et ⌥⇧), comme sur un clavier AZERTY ;
     - la lecture boucle bien entre 0:10 et 0:12 (relevé toutes les 250 ms) ;
     - la zone est surlignée sur la forme d'onde.
+
+## Déploiement (frontend sur Vercel, API sur Railway)
+
+* **Objectif :** mettre Sillon en ligne sans modifier le backend.
+* **Choix de l'architecture :**
+  - **Frontend Angular sur Vercel.** Les fichiers produits par `ng build` (`dist/gpc/browser`) y sont publiés.
+  - **API Express sur Railway.** Railway est retenu pour son disque persistant (« volume ») monté sur `/app/data/uploads`, où le backend écrit les MP3 avec `multer.diskStorage`.
+  - **Base MongoDB Atlas**, inchangée.
+  - Vercel n'est pas utilisé pour l'API : ses fonctions serverless limitent les requêtes à 4,5 Mo, alors que les MP3 font de 6 à 25 Mo, et elles n'ont pas de disque persistant.
+* **Modifications apportées** (frontend uniquement) :
+  - `frontend-starter/vercel.json` (commit `173c11a`) : commandes d'installation et de build, dossier publié, et renvoi de toutes les adresses vers `index.html`. Sans ce renvoi, rafraîchir `/tracks` ou `/effects` donne une erreur 404.
+  - `shared/interceptors/api-base-url.interceptor.ts` et `shared/config/api-base-url.ts` (commit `f1841f1`) : les appels `/api/...` sont préfixés par l'adresse de l'API quand elle est configurée. En développement, rien ne change : `ng serve` relaie toujours `/api` vers `localhost:3000` (`proxy.conf.json`).
+  - `scripts/write-api-base-url.mjs` : au build sur Vercel, ce script écrit dans le code la variable d'environnement `API_BASE_URL` (l'adresse Railway). Il refuse une adresse qui ne commence pas par `https://`.
+  - Le frontend appelle l'API **directement**, sans passer par le relais de Vercel limité à 4,5 Mo. Le backend accepte déjà les appels d'une autre origine (`app.use(cors())`).
+* **Erreurs rencontrées et résolution :**
+  - **Railway :** « Failed to parse your service config. `buildCommand` and `startCommand` cannot be the same ». La même commande `node src/server.js` avait été mise dans les deux champs. Correction : commande de build vide et commande de démarrage `node src/server.js`, avec le dossier racine `backend`.
+  - **Vercel :** l'inscription échouait avec `POST https://sillon-silk.vercel.app/api/auth/register → 405 Method Not Allowed`, vu dans l'onglet Network. L'appel partait vers Vercel, qui n'a pas d'API, parce que l'intercepteur n'était pas encore poussé. Correction : commit `f1841f1`, variable `API_BASE_URL` définie sur Vercel, puis redéploiement.
+* **Persistance des morceaux :** les métadonnées (titre, taille, propriétaire) sont dans Atlas et persistent toujours. Les fichiers MP3, eux, ne persistent que si le volume Railway est monté exactement sur `/app/data/uploads`. Sinon, ils sont effacés à chaque redéploiement.
+  - Test proposé : importer un morceau, redéployer, puis relancer le même morceau.
+* **Vérifications :**
+  - `npx ng test` : 2545 tests sur 2545 réussis au moment du déploiement, dont 3 tests de l'intercepteur (adresse vide, adresse configurée, autres URL laissées intactes).
+  - `ng build` réussit.
+  - Le script refuse `http://` et retire le `/` final.
+
+## Captures d'écran du projet
+
+Captures faites dans le navigateur intégré, sur la version locale (`http://localhost:4300`, API locale), le 16 décembre 2026.
+
+| Capture | Ce qu'elle montre |
+|---|---|
+| [01-bibliotheque.jpg](docs/captures/01-bibliotheque.jpg) | Bibliothèque : vraies pochettes ID3 (F19), « Écoutés récemment », durées, BPM (F17), barre de lecture avec forme d'onde (F14) et boutons A-B (F16). |
+| [02-en-cours-boucle-ab.jpg](docs/captures/02-en-cours-boucle-ab.jpg) | Vue « En cours » : pochette, artiste, badge BPM, boucle A-B active (0:20 → 0:25) surlignée sur la forme d'onde. |
+| [03-studio-ambiances.jpg](docs/captures/03-studio-ambiances.jpg) | Studio, onglet « Ambiances » : vitesse, conservation de la hauteur, fondu enchaîné, chaîne de signal et vu-mètres IN/OUT. |
+| [04-studio-egaliseur.jpg](docs/captures/04-studio-egaliseur.jpg) | Égaliseur 10 bandes en courbe, avec le preset « Électro ». |
+| [05-export-wav.jpg](docs/captures/05-export-wav.jpg) | Export WAV terminé (F18), avec la notification sur la réduction du volume pour éviter la saturation. |
+| [06-profil.jpg](docs/captures/06-profil.jpg) | Page « Mon profil » : statistiques (6 morceaux, 49,7 Mo) et morceaux écoutés récemment. |
+| [07-mobile.jpg](docs/captures/07-mobile.jpg) | Interface mobile (390 px) : liste, mini-lecteur et barre d'onglets (UX2). |
+
+![Bibliothèque](docs/captures/01-bibliotheque.jpg)
+![Boucle A-B dans la vue En cours](docs/captures/02-en-cours-boucle-ab.jpg)
+![Égaliseur](docs/captures/04-studio-egaliseur.jpg)
+![Export WAV](docs/captures/05-export-wav.jpg)
+
+## Requêtes observées dans Network (projet)
+
+Relevé fait le 16 décembre 2026 avec l'outil réseau du navigateur intégré, pendant la navigation entre la bibliothèque, la vue « En cours », le Studio et le profil :
+
+| Requête | Statut | Rôle |
+|---|---|---|
+| `GET /api/users/me` | 200 | Profil de l'utilisateur connecté (page « Mon profil »). |
+| `GET /api/tracks?page=1&limit=20` | 200 | Page de la bibliothèque. |
+| `GET /api/tracks?page=1&limit=50` | 200 | Statistiques du profil (nombre de morceaux, espace utilisé). |
+| `GET /api/tracks/:id/audio` | 200 | Fichier MP3 récupéré avec le jeton JWT (`Authorization: Bearer`, ajouté par `authInterceptor`), puis lu depuis un Blob. |
+
+* **Aucune requête pour les effets, les playlists, les réglages, le BPM ou les pochettes.** Tout ce traitement se fait dans le navigateur (Web Audio, IndexedDB, localStorage), ce qui confirme que le backend n'a pas été touché.
+* **Observation :** à l'ouverture de la bibliothèque, un `GET /api/tracks/:id/audio` part pour **chaque** morceau, soit les 6 fichiers (environ 50 Mo). Ces fichiers servent à calculer les durées (UX3). C'est acceptable en local, mais coûteux en ligne. Une amélioration possible serait de ne lire que l'en-tête des MP3, ou de calculer la durée seulement au premier affichage.
+
+## Synthèse du projet
+
+| Étape | Commit | Tests frontend après l'étape |
+|---|---|---|
+| Plan du projet | `3c4666a` | — |
+| F0 — Outillage de test (fausse Web Audio API) | `92ccdb7` | 52 |
+| F1 — Moteur audio | `19b4877` | 87 |
+| F2 — File d'attente et barre de lecture | `f8a34bf` | 159 |
+| F3 — Raccourcis clavier et Media Session | `2345b6e` | 227 |
+| F4 — Égaliseur 10 bandes | `f7b5f2f` | 289 |
+| F5 — Visualiseur | `b4d520e` | 342 |
+| F6 — Pédalier (compresseur, écho, distorsion) | `40033d7` | 463 |
+| F7 — Réverbération par convolution, presets | `4151925` | 545 |
+| F8 — Chorus, flanger, phaser, trémolo | `f39541a` | 636 |
+| F9 — Balance et son 8D | `a52567d` | 721 |
+| UI1 à UI4 — Thème studio sombre, bibliothèque, barre de lecture, MilkDrop (WebGL2), Studio | `bacea5e` → `e7c7f46` | 1143 |
+| F10 — Vitesse, hauteur, ambiances | `3556d3f` | 1276 |
+| F11 — Bitcrusher (AudioWorklet), karaoké | `7361761` | 1388 |
+| F12 — « Mes réglages » (IndexedDB) | `c7a3546` | 1523 |
+| F13 — Playlists (IndexedDB) | `2aa8514` | 1644 |
+| F14 — Forme d'onde cliquable | `034ad4f` | 1727 |
+| F15 — Fondu enchaîné | `1cd438f` | 1803 |
+| UX1 à UX4 — Effets globaux, mobile, bibliothèque v2, Studio en onglets | `14b0f1d` → `3d52469` | 2195 |
+| Page « Mon profil » v2 | `031715a` | 2318 |
+| F18 — Export WAV avec effets | `8075325` | 2433 |
+| F17 — Détection du BPM | `4e43abb` | 2542 |
+| Déploiement (Vercel, API configurable) | `173c11a`, `f1841f1` | 2545 |
+| F19 — Tags ID3 et pochettes | `d98e906` | 2652 |
+| F16 — Boucle A-B | `243ca53` | 2736 |
+
+* **Bilan chiffré :**
+  - 20 fonctionnalités prévues au plan (F0 à F19), toutes réalisées, plus les refontes UI et UX, le profil et le déploiement.
+  - 2736 tests frontend répartis dans 149 fichiers, tous réussis.
+  - 96 tests portent le titre « non-régression » : chacun correspond à un défaut trouvé par un sous-agent de test, puis corrigé.
+  - Les 7 tests backend du TP3 sont inchangés, comme le backend.
+* **Ce que la méthode à deux sous-agents a apporté :** l'implémentation rapide passait toujours ses propres tests. Ce sont les tests adverses qui ont trouvé les vrais défauts :
+  - des courses entre requêtes : changement de compte pendant un chargement, suppression pendant une lecture de tags ;
+  - des cas limites audio : note tenue prise pour un tempo, swing, NaN dans les échantillons, saturation à l'export ;
+  - des problèmes d'accessibilité : focus perdu après annulation, image cassée annoncée par le lecteur d'écran ;
+  - un défaut propre à l'utilisateur : raccourcis impossibles à taper sur un clavier AZERTY.
+* **Limites qui restent :**
+  - Les données locales (playlists, réglages, BPM, pochettes) ne suivent pas d'un appareil à l'autre.
+  - Les noms de fichiers accentués sont mal décodés par le backend (`Ã©`), qu'on ne peut pas modifier.
+  - Toute la bibliothèque est téléchargée pour calculer les durées (voir « Requêtes observées dans Network »).
